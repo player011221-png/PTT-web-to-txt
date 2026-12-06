@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>網頁文字提取器 · 轉存 TXT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --surface-subtle: #f5f5f2;
+      --text: #1c1917;
+      --text-muted: #57534e;
+      --border: #e7e5e4;
+      --border-strong: #d6d3d1;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 3vw, 1.875rem);
+      font-weight: 700;
+      line-height: 1.3;
+      text-wrap: balance;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      text-wrap: pretty;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+    }
+
+    .card + .card {
+      margin-top: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 150ms ease-out;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .url-input::placeholder {
+      color: #a8a29e;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 46px;
+      padding: 0 20px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, opacity 150ms ease-out;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-subtle);
+    }
+
+    .btn-sm {
+      height: 38px;
+      padding: 0 14px;
+      font-size: 0.875rem;
+    }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sample-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .sample-link:hover {
+      color: var(--accent-hover);
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    /* 載入中骨架屏 */
+    .skeleton-card {
+      display: none;
+    }
+
+    .skeleton-card.visible {
+      display: block;
+    }
+
+    .skeleton-bar {
+      height: 16px;
+      border-radius: 6px;
+      background-color: #eceae6;
+      margin-bottom: 12px;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .skeleton-bar.title {
+      height: 24px;
+      width: 58%;
+      margin-bottom: 20px;
+    }
+
+    .skeleton-bar.short {
+      width: 72%;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* 空白引導狀態 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .empty-state p {
+      margin: 0 0 20px;
+      font-size: 0.92rem;
+      text-wrap: pretty;
+    }
+
+    /* 提取結果區塊 */
+    .result-card {
+      display: none;
+    }
+
+    .result-card.visible {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .result-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filename-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .filename-row label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .filename-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .preview-textarea {
+      width: 100%;
+      min-height: 420px;
+      padding: 18px;
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.98rem;
+      line-height: 1.85;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      resize: vertical;
+      outline: none;
+    }
+
+    .preview-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .preview-hint {
+      margin: 10px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* PTT 搜尋清單批次下載區 */
+    .list-card {
+      display: none;
+    }
+
+    .list-card.visible {
+      display: block;
+    }
+
+    .article-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      max-height: 440px;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    .article-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background-color 120ms ease-out;
+    }
+
+    .article-item:last-child {
+      border-bottom: none;
+    }
+
+    .article-item:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .article-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .article-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .article-item-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .article-item-sub {
+      margin-top: 2px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .success-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-hover);
+      font-size: 0.9rem;
+    }
+
+    .success-box.visible {
+      display: block;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 24px 14px 48px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .url-input {
+        flex: none;
+        width: 100%;
+        height: 46px;
+      }
+
+      .filename-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .result-actions {
+        width: 100%;
+      }
+
+      .result-actions .btn {
+        flex: 1;
+      }
+
+      .preview-textarea {
+        min-height: 320px;
+        padding: 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>網頁文字提取器</h1>
+      <p class="subtitle">貼上 PTT 或一般文章網址，自動濾掉廣告與推文雜訊，一鍵存成好閱讀的 .txt 文字檔。</p>
+    </header>
+
+    <section class="card" aria-label="網址輸入區">
+      <form id="extract-form">
+        <label class="form-label" for="url-input">文章網址</label>
+        <div class="input-row">
+          <input
+            id="url-input"
+            class="url-input"
+            type="text"
+            inputmode="url"
+            placeholder="貼上 PTT 文章、PTT 搜尋頁或一般文章網址"
+            autocomplete="off"
+            required
+          />
+          <button id="submit-btn" class="btn btn-primary" type="submit">提取文字</button>
+        </div>
+
+        <div class="options-row">
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input id="opt-meta" type="checkbox" />
+              <span>附上文章資訊（作者、時間、來源）</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="opt-pushes" type="checkbox" />
+              <span>包含 PTT 推文</span>
+            </label>
+          </div>
+          <button id="sample-btn" class="sample-link" type="button">套用 PTT 範例網址</button>
+        </div>
+
+        <div id="error-box" class="error-box" role="alert"></div>
+      </form>
+    </section>
+
+    <section id="empty-card" class="card empty-state" aria-label="使用說明">
+      <h2>尚未提取任何文章</h2>
+      <p>在上方貼上想收藏的 PTT 或網頁文章網址，按「提取文字」即可預覽並下載成 .txt 檔。</p>
+      <button id="empty-action-btn" class="btn btn-secondary btn-sm" type="button">用 PTT Marvel 範例試試看</button>
+    </section>
+
+    <section id="skeleton-card" class="card skeleton-card" aria-label="載入中">
+      <div class="skeleton-bar title"></div>
+      <div class="skeleton-bar"></div>
+      <div class="skeleton-bar"></div>
+      <div class="skeleton-bar short"></div>
+      <div class="skeleton-bar"></div>
+      <div class="skeleton-bar short"></div>
+    </section>
+
+    <section id="result-card" class="card result-card" aria-label="提取結果">
+      <div class="result-header">
+        <div class="result-meta">
+          <span id="mode-badge" class="badge">PTT 文章</span>
+          <span id="stats-text">0 字 · 0 行</span>
+        </div>
+        <div class="result-actions">
+          <button id="copy-btn" class="btn btn-secondary btn-sm" type="button">複製全文</button>
+          <button id="download-btn" class="btn btn-primary btn-sm" type="button">下載 .txt 檔</button>
+        </div>
+      </div>
+
+      <div class="filename-row">
+        <label for="filename-input">存檔檔名</label>
+        <input id="filename-input" class="filename-input" type="text" value="網頁文字.txt" />
+      </div>
+
+      <textarea
+        id="preview-textarea"
+        class="preview-textarea"
+        aria-label="提取後的文章內容（可直接微調編輯）"
+        spellcheck="false"
+      ></textarea>
+      <p class="preview-hint">小提示：下載前可以直接在上方文字框裡刪減或微調內容，下載時會以畫面中的內容為準。</p>
+    </section>
+
+    <section id="list-card" class="card list-card" aria-label="PTT 搜尋清單批次下載">
+      <div class="result-header">
+        <div class="result-meta">
+          <span class="badge">PTT 搜尋清單</span>
+          <span id="list-stats">已選 0 / 0 篇</span>
+        </div>
+        <div class="result-actions">
+          <button id="toggle-all-btn" class="btn btn-secondary btn-sm" type="button">全選</button>
+          <button id="batch-save-btn" class="btn btn-primary btn-sm" type="button">批次存成多個 .txt</button>
+        </div>
+      </div>
+
+      <div class="filename-row">
+        <label for="folder-input">下載項目資料夾</label>
+        <input id="folder-input" class="filename-input" type="text" value="PTT搜尋" />
+      </div>
+
+      <div id="article-list" class="article-list"></div>
+      <div id="batch-success-box" class="success-box" role="status"></div>
+      <p class="preview-hint">勾選想要的集數後按「批次存成多個 .txt」，每篇會各自存成獨立文字檔放進「下載項目」的專屬資料夾。</p>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLE_URL = "https://www.ptt.cc/bbs/marvel/M.1523867722.A.749.html";
+
+    const form = document.getElementById("extract-form");
+    const urlInput = document.getElementById("url-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const optMeta = document.getElementById("opt-meta");
+    const optPushes = document.getElementById("opt-pushes");
+    const sampleBtn = document.getElementById("sample-btn");
+    const emptyActionBtn = document.getElementById("empty-action-btn");
+    const errorBox = document.getElementById("error-box");
+
+    const emptyCard = document.getElementById("empty-card");
+    const skeletonCard = document.getElementById("skeleton-card");
+    const resultCard = document.getElementById("result-card");
+    const listCard = document.getElementById("list-card");
+
+    const modeBadge = document.getElementById("mode-badge");
+    const statsText = document.getElementById("stats-text");
+    const filenameInput = document.getElementById("filename-input");
+    const previewTextarea = document.getElementById("preview-textarea");
+    const copyBtn = document.getElementById("copy-btn");
+    const downloadBtn = document.getElementById("download-btn");
+
+    const listStats = document.getElementById("list-stats");
+    const toggleAllBtn = document.getElementById("toggle-all-btn");
+    const batchSaveBtn = document.getElementById("batch-save-btn");
+    const folderInput = document.getElementById("folder-input");
+    const articleListEl = document.getElementById("article-list");
+    const batchSuccessBox = document.getElementById("batch-success-box");
+
+    let currentListItems = [];
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.remove("visible");
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.textContent = isLoading ? "提取中…" : "提取文字";
+      if (isLoading) {
+        emptyCard.style.display = "none";
+        resultCard.classList.remove("visible");
+        listCard.classList.remove("visible");
+        skeletonCard.classList.add("visible");
+      } else {
+        skeletonCard.classList.remove("visible");
+      }
+    }
+
+    function updateListSelectionStats() {
+      const checks = articleListEl.querySelectorAll('input[type="checkbox"]');
+      const checkedCount = Array.from(checks).filter((c) => c.checked).length;
+      listStats.textContent = `已選 ${checkedCount} / ${checks.length} 篇`;
+      toggleAllBtn.textContent = checkedCount === checks.length && checks.length > 0 ? "取消全選" : "全選";
+      batchSaveBtn.disabled = checkedCount === 0;
+    }
+
+    function renderArticleList(data) {
+      currentListItems = data.items || [];
+      folderInput.value = data.folder_name || "PTT文章合集";
+      batchSuccessBox.classList.remove("visible");
+      batchSuccessBox.textContent = "";
+      articleListEl.innerHTML = "";
+
+      currentListItems.forEach((item, idx) => {
+        const label = document.createElement("label");
+        label.className = "article-item";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = item.url;
+        cb.checked = true;
+        cb.addEventListener("change", updateListSelectionStats);
+
+        const info = document.createElement("div");
+        info.className = "article-item-info";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "article-item-title";
+        titleEl.textContent = item.title;
+
+        const subEl = document.createElement("div");
+        subEl.className = "article-item-sub";
+        const metaParts = [];
+        if (item.author) metaParts.push(item.author);
+        if (item.date) metaParts.push(item.date);
+        subEl.textContent = metaParts.join(" · ");
+
+        info.appendChild(titleEl);
+        if (subEl.textContent) info.appendChild(subEl);
+        label.appendChild(cb);
+        label.appendChild(info);
+        articleListEl.appendChild(label);
+      });
+
+      updateListSelectionStats();
+      listCard.classList.add("visible");
+    }
+
+    function updateStats() {
+      const content = previewTextarea.value.trim();
+      const chars = content.length;
+      const lines = content ? content.split(/\r?\n/).length : 0;
+      statsText.textContent = `共 ${chars.toLocaleString("zh-TW")} 字 · ${lines.toLocaleString("zh-TW")} 行`;
+    }
+
+    async function runExtract() {
+      const url = urlInput.value.trim();
+      if (!url) {
+        showError("請先貼上網址。");
+        urlInput.focus();
+        return;
+      }
+
+      clearError();
+      setLoading(true);
+
+      try {
+        const resp = await fetch("/api/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            include_meta: optMeta.checked,
+            include_pushes: optPushes.checked,
+          }),
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || "提取失敗，請確認網址後再試一次。");
+        }
+
+        if (data.mode === "ptt_list") {
+          renderArticleList(data);
+        } else {
+          modeBadge.textContent = data.mode === "ptt" ? "PTT 文章" : "一般網頁";
+          filenameInput.value = data.filename || "網頁文字.txt";
+          previewTextarea.value = data.text || "";
+          updateStats();
+          resultCard.classList.add("visible");
+        }
+      } catch (err) {
+        showError(err.message || "連線本機服務失敗，請確認工具仍在執行中。");
+        if (!previewTextarea.value && currentListItems.length === 0) {
+          emptyCard.style.display = "block";
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    toggleAllBtn.addEventListener("click", () => {
+      const checks = Array.from(articleListEl.querySelectorAll('input[type="checkbox"]'));
+      const allChecked = checks.length > 0 && checks.every((c) => c.checked);
+      checks.forEach((c) => {
+        c.checked = !allChecked;
+      });
+      updateListSelectionStats();
+    });
+
+    batchSaveBtn.addEventListener("click", async () => {
+      const selectedUrls = Array.from(
+        articleListEl.querySelectorAll('input[type="checkbox"]:checked')
+      ).map((c) => c.value);
+
+      if (selectedUrls.length === 0) {
+        showError("請至少勾選一篇文章。");
+        return;
+      }
+
+      clearError();
+      batchSuccessBox.classList.remove("visible");
+      batchSaveBtn.disabled = true;
+      batchSaveBtn.textContent = `下載中（共 ${selectedUrls.length} 篇）…`;
+
+      try {
+        const resp = await fetch("/api/batch-save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            urls: selectedUrls,
+            folder_name: folderInput.value.trim() || "PTT文章合集",
+            include_meta: optMeta.checked,
+            include_pushes: optPushes.checked,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || "批次下載失敗。");
+        }
+        const failMsg = data.failed_count > 0 ? `（另有 ${data.failed_count} 篇失敗）` : "";
+        batchSuccessBox.textContent = `已完成！共將 ${data.saved_count} 篇 .txt 存進「下載項目 / ${data.folder_name}」${failMsg}。`;
+        batchSuccessBox.classList.add("visible");
+      } catch (err) {
+        showError(err.message || "批次下載失敗，請稍後再試。");
+      } finally {
+        batchSaveBtn.textContent = "批次存成多個 .txt";
+        updateListSelectionStats();
+      }
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runExtract();
+    });
+
+    sampleBtn.addEventListener("click", () => {
+      urlInput.value = SAMPLE_URL;
+      clearError();
+      runExtract();
+    });
+
+    emptyActionBtn.addEventListener("click", () => {
+      urlInput.value = SAMPLE_URL;
+      clearError();
+      runExtract();
+    });
+
+    previewTextarea.addEventListener("input", updateStats);
+
+    copyBtn.addEventListener("click", async () => {
+      const text = previewTextarea.value;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "已複製";
+        setTimeout(() => {
+          copyBtn.textContent = "複製全文";
+        }, 1600);
+      } catch {
+        previewTextarea.select();
+        document.execCommand("copy");
+        copyBtn.textContent = "已複製";
+        setTimeout(() => {
+          copyBtn.textContent = "複製全文";
+        }, 1600);
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const text = previewTextarea.value;
+      if (!text) return;
+
+      let filename = filenameInput.value.trim() || "網頁文字.txt";
+      if (!filename.toLowerCase().endsWith(".txt")) {
+        filename += ".txt";
+      }
+
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    });
+  </script>
+</body>
+</html>
